@@ -213,3 +213,67 @@ gwt! {
         );
     }
 }
+
+gwt! {
+    effects(process);
+
+    given "a story that starts a program and keeps it"
+    when "it reads the child before waiting for it" {
+        let exe = std::env::current_exe().expect("the test binary is not named");
+        let mut listed = Command::new(exe);
+        listed.arg("--list").arg("--format").arg("terse");
+        let mut running = story.spawn(listed);
+        assert!(
+            running.child().id() != 0,
+            "the program was started without a process id"
+        );
+        let output = running.wait();
+        let words = String::from_utf8_lossy(&output.stdout);
+        assert!(output.status.success(), "the program failed: {}", output.status);
+        assert!(
+            words.contains("given_a_story_written_as_three_clauses"),
+            "the child's words were not read: {words}"
+        );
+    }
+    then "the room it was started in is still there" {
+        assert!(story.dir().is_dir(), "the room went away under the story");
+    }
+}
+
+gwt! {
+    #[tokio::test]
+    effects(home);
+
+    async
+    given "an async story that declares a home"
+    when "its body awaits once" {
+        tokio::task::yield_now().await;
+    }
+    then "HOME is the room, and the room outlives the await" {
+        let inside = std::env::var_os("HOME").expect("HOME is not set");
+        assert!(
+            Path::new(&inside).is_dir(),
+            "HOME is not the room the story was given: {}",
+            Path::new(&inside).display()
+        );
+        assert!(story.home().is_some(), "the story has no room to name");
+    }
+}
+
+gwt! {
+    effects(home);
+
+    given "a story with a room of its own"
+    when "it writes a line into the room" {
+        std::fs::write(story.file("notes.txt"), "a line\n").ok();
+    }
+    then "the line is there and HOME points at the room" {
+        let notes = std::fs::read_to_string(story.file("notes.txt"))
+            .expect("the room has no notes in it");
+        assert_eq!(notes, "a line\n");
+        assert_eq!(
+            story.home().map(std::ffi::OsString::from),
+            std::env::var_os("HOME")
+        );
+    }
+}
