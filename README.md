@@ -1,0 +1,69 @@
+# pearl-gwt
+
+Stories in Given-When-Then clauses, with their side effects in a room.
+
+A test written as the three sentences a person would say: the state it starts
+in, the one action it takes, and what is then seen. The `gwt!` macro turns
+those sentences into a test whose name *is* the sentences, and hands the body
+a `Story` to work inside.
+
+```rust
+use pearl_gwt::gwt;
+
+gwt! {
+    given "a story with a room of its own"
+    when "the editor writes a line into the room" {
+        std::fs::write(story.file("notes.txt"), "a line\n").unwrap();
+    }
+    then "the line is there, and HOME points at the room" {
+        let text = std::fs::read_to_string(story.file("notes.txt")).unwrap();
+        assert_eq!(text, "a line\n");
+        assert_eq!(std::env::var_os("HOME").unwrap(), story.home().unwrap());
+    }
+}
+```
+
+That expands to a `#[test]` named
+
+```
+given_a_story_with_a_room_of_its_own_when_the_editor_writes_a_line_into_the_room_then_the_line_is_there_and_home_points_at_the_room
+```
+
+so a failure in a CI log says what the story was.
+
+## The room, and the machine
+
+A story that needs the machine has to say so:
+
+```
+effects(home);            // HOME, USERPROFILE and the XDG directories
+effects(env);             // a variable of its own
+effects(process);         // a child process
+```
+
+Everything reached through `story` lives in a directory of that story's own,
+under `target/tmp`, and `HOME` points inside it by default. When the story
+ends the environment is put back, the working directory is compared against
+what it was, and a story that left anything behind fails with the list of
+what it changed and the path of the room it kept. A story that used the
+machine without declaring the effect fails before it runs.
+
+`Cargo test` runs stories in parallel threads, so the room is where effects
+are allowed; a raw `std::env::set_var` in a story that declared nothing is
+the one thing the audit cannot see.
+
+## Building
+
+```
+make lint     # the check suite in ci/
+make test     # the stories in crates/*/tests/
+```
+
+## Publishing
+
+The macro is a crate of its own because a `proc-macro` crate may export
+nothing else; `pearl-gwt` re-exports `gwt!` and holds `Story`. The two carry
+the same version and are published in that order.
+
+`gwt!` expands to `::pearl_gwt::...` paths, so a crate that renames the
+dependency breaks its own stories; the name is part of the surface.
