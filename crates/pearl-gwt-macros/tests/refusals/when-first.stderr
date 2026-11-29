@@ -1,0 +1,5 @@
+error: a story opens with `given`: say the state before the action
+ --> tests/refusals/when-first.rs:6:5
+  |
+6 |     when "b" then "c"
+  |     ^^^^

@@ -1,0 +1,9 @@
+error: a story needs a `then`: what the person sees afterwards
+ --> tests/refusals/no-then.rs:5:1
+  |
+5 | / pearl_gwt_macros::gwt! {
+6 | |     given "a" when "b"
+7 | | }
+  | |_^
+  |
+  = note: this error originates in the macro `pearl_gwt_macros::gwt` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -1,0 +1,5 @@
+error: `dir` is not an effect: the tickets are `home`, `env` and `process`
+ --> tests/refusals/unknown-ticket.rs:6:13
+  |
+6 |     effects(dir);
+  |             ^^^

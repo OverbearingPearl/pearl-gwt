@@ -1,0 +1,5 @@
+error: expected the effects in `( ... )`
+ --> tests/refusals/effects-parens.rs:6:12
+  |
+6 |     effects;
+  |            ^

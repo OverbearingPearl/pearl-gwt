@@ -1,0 +1,5 @@
+error: expected `given`, `when` or `then`, found `givn`
+ --> tests/refusals/unknown-clause.rs:6:5
+  |
+6 |     givn "a"
+  |     ^^^^

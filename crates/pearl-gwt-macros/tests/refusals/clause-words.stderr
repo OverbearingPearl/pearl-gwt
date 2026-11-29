@@ -1,0 +1,5 @@
+error: a clause needs words: the name is read from them
+ --> tests/refusals/clause-words.rs:6:11
+  |
+6 |     given "  " when "b" then "c"
+  |           ^^^^

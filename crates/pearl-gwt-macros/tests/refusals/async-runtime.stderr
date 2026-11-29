@@ -1,0 +1,5 @@
+error: an async story names its runtime: `#[tokio::test]` or the like, because an attribute replaces the generated `#[test]`
+ --> tests/refusals/async-runtime.rs:6:11
+  |
+6 |     async given "a" when "b" then "c"
+  |           ^^^^^

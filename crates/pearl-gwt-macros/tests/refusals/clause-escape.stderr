@@ -1,0 +1,5 @@
+error: a clause names its words, so it needs no escape sequence
+ --> tests/refusals/clause-escape.rs:6:11
+  |
+6 |     given "a\nb" when "b" then "c"
+  |           ^^^^^^

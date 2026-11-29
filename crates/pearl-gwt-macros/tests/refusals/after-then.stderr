@@ -1,0 +1,5 @@
+error: `then` ends the story
+ --> tests/refusals/after-then.rs:6:33
+  |
+6 |     given "a" when "b" then "c" given "d"
+  |                                 ^^^^^

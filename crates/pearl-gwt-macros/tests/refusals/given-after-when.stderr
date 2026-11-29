@@ -1,0 +1,5 @@
+error: `given` comes before `when`: the state, then the action
+ --> tests/refusals/given-after-when.rs:6:24
+  |
+6 |     given "a" when "b" given "c" then "d"
+  |                        ^^^^^

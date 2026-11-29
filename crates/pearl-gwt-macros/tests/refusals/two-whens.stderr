@@ -1,0 +1,5 @@
+error: a story has one `when`
+ --> tests/refusals/two-whens.rs:6:24
+  |
+6 |     given "a" when "b" when "c" then "d"
+  |                        ^^^^

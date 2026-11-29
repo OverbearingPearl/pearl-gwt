@@ -1,0 +1,5 @@
+error: `then` needs a `when` before it
+ --> tests/refusals/then-before-when.rs:6:15
+  |
+6 |     given "a" then "b"
+  |               ^^^^

@@ -1,0 +1,9 @@
+error: a story needs one `when`: the action, and only one
+ --> tests/refusals/no-when.rs:5:1
+  |
+5 | / pearl_gwt_macros::gwt! {
+6 | |     given "a"
+7 | | }
+  | |_^
+  |
+  = note: this error originates in the macro `pearl_gwt_macros::gwt` (in Nightly builds, run with -Z macro-backtrace for more info)
