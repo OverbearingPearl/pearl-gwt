@@ -48,7 +48,7 @@ what it was, and a story that left anything behind fails with the list of
 what it changed and the path of the room it kept. A story that used the
 machine without declaring the effect fails before it runs.
 
-`Cargo test` runs stories in parallel threads, so the room is where effects
+`cargo test` runs stories in parallel threads, so the room is where effects
 are allowed; a raw `std::env::set_var` in a story that declared nothing is
 the one thing the audit cannot see.
 

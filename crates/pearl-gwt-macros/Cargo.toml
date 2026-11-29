@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+readme = "README.md"
+keywords = ["testing", "bdd", "gwt", "proc-macro"]
+categories = ["development-tools::testing"]
 
 [lib]
 proc-macro = true
@@ -14,3 +17,8 @@ proc-macro = true
 [dependencies]
 proc-macro2 = "1"
 quote = "1"
+
+[dev-dependencies]
+# 1.0.125 needs rustc 1.88, and this crate promises 1.85 (ADR 53's floor).
+# The pin is what keeps the promise true; the msrv job is what proves it.
+trybuild = "=1.0.115"

@@ -7,6 +7,12 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+readme = "README.md"
+keywords = ["testing", "bdd", "gwt", "given-when-then", "fixtures"]
+categories = ["development-tools::testing"]
 
 [dependencies]
 pearl-gwt-macros.workspace = true
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
