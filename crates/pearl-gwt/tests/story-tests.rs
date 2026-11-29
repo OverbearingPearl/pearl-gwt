@@ -48,23 +48,41 @@ gwt! {
 }
 
 gwt! {
-    given "a story that declares a home"
-    when "it runs"
-    then "HOME is a room of its own, and the old one is back afterwards" {
-        let before = std::env::var_os("HOME");
+    // The hold belongs to the story that takes it, and a story begun inside
+    // it shares the hold rather than deadlocking on it. So the outer story
+    // takes the hold by declaring `env`, and the inner one takes a room
+    // inside it: while the outer holds, no other story can move HOME, and the
+    // inner story's putting back is something the outer can read.
+    effects(env);
+
+    given "a story that holds the environment"
+    when "a story with a home of its own runs inside it" {
+        story.env("PEARL_GWT_OUTER", "1");
+        let before = std::env::var_os("HOME").unwrap_or_default();
+        std::fs::write(story.file("before.txt"), before.to_string_lossy().as_bytes())
+            .expect("the room has no before.txt");
         let mut inner =
             Story::begin("inner-home", &["home"], option_env!("CARGO_TARGET_TMPDIR"));
-        let inside = std::env::var_os("HOME").expect("HOME is not set");
+        let inside = std::env::var_os("HOME").expect("the inner story has no HOME");
         assert!(
             Path::new(&inside).starts_with(inner.dir()),
-            "HOME is not inside the story's room: {}",
+            "HOME is not inside the inner story's room: {}",
             Path::new(&inside).display()
         );
         inner.finish(Ok(()));
+    }
+    then "HOME is what it was, and the outer variable is still set" {
+        let before = std::fs::read_to_string(story.file("before.txt"))
+            .expect("the room has lost before.txt");
+        let after = std::env::var_os("HOME").unwrap_or_default();
         assert_eq!(
-            std::env::var_os("HOME"),
+            after.to_string_lossy(),
             before,
             "the old HOME did not come back"
+        );
+        assert_eq!(
+            std::env::var_os("PEARL_GWT_OUTER").as_deref(),
+            Some(std::ffi::OsStr::new("1"))
         );
     }
 }

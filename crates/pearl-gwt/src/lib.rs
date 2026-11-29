@@ -86,15 +86,25 @@
 //! a failure that names the variable or the file. A story with no effects and
 //! no leak therefore fails only when its `then` fails.
 //!
-//! The audit runs while the environment the story changed is still in place.
-//! Only a story that holds the lock -- one that declared `home` or `env` --
-//! compares variables, because the environment belongs to the process:
-//! stories run in parallel threads over it, and a story that asked for
-//! nothing cannot be the one that moved `HOME`. Comparing it anyway meant
+//! The audit runs while the environment the story changed is still in place,
+//! and then the machine is put back: every variable to the value the story
+//! found, the working directory to where it was. Those values are read once
+//! more afterwards, so a putting back that did not take is a failure that
+//! names the variable rather than a hope that the next story notices.
+//!
+//! Only a story whose thread holds the lock -- one that declared `home` or
+//! `env` -- compares variables, because the environment belongs to the
+//! process: stories run in parallel threads over it, and a story that asked
+//! for nothing cannot be the one that moved `HOME`. Comparing it anyway meant
 //! blaming whichever story had the bad luck to finish beside another's
 //! `set_var`. The price is that a raw `set_var` in a story that declared no
 //! effect is not caught by the audit; the effect inventory in the source is
 //! what names it, and it is greppable.
+//!
+//! The lock belongs to the thread that took it, so a story begun inside
+//! another shares its hold instead of waiting for a mutex it already owns.
+//! That is what lets this crate's own stories nest one story inside another
+//! and read what the inner one put back.
 //!
 //! A synchronous story is wrapped so that a failing `then` still gets the
 //! audit and the cleanup; the original panic is resumed afterwards,
@@ -112,6 +122,7 @@
 pub use pearl_gwt_macros::gwt;
 
 use std::any::Any;
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
 use std::path::{Component, Path, PathBuf};
@@ -119,11 +130,18 @@ use std::process::{Child, Command, Output, Stdio};
 use std::sync::{Mutex, MutexGuard};
 
 /// What a failing clause leaves behind, as `catch_unwind` caught it.
+#[doc(hidden)]
 pub type Payload = Box<dyn Any + Send + 'static>;
 
 /// Writing the environment is not safe beside another reader, so a story that
 /// declares `env` or `home` holds this for as long as it runs.
 static ENVIRONMENT: Mutex<()> = Mutex::new(());
+
+thread_local! {
+    /// Whether this thread already holds `ENVIRONMENT`, so that a story begun
+    /// inside a story shares its hold instead of deadlocking on it.
+    static INSIDE: Cell<bool> = const { Cell::new(false) };
+}
 
 /// The tickets a story may declare, named after what they let it touch.
 const TICKETS: [&str; 3] = ["home", "env", "process"];
@@ -143,6 +161,7 @@ pub struct Story {
     baseline_cwd: PathBuf,
     baseline_entries: Vec<OsString>,
     lock: Option<MutexGuard<'static, ()>>,
+    held: bool,
     finished: bool,
 }
 
@@ -157,7 +176,12 @@ impl Story {
     ///
     /// Panics when a ticket is not one of `home`, `env` and `process`, or when
     /// the room cannot be made.
-    pub fn begin(id: &'static str, tickets: &'static [&'static str], tmp: Option<&'static str>) -> Story {
+    #[doc(hidden)]
+    pub fn begin(
+        id: &'static str,
+        tickets: &'static [&'static str],
+        tmp: Option<&'static str>,
+    ) -> Story {
         for ticket in tickets {
             assert!(
                 TICKETS.contains(ticket),
@@ -168,20 +192,27 @@ impl Story {
         // The id carries the test binary's name in front of the story's, so
         // two binaries that happen to share a story name cannot share a room.
         let root = base.join("gwt").join(id);
-        // The hold comes first: the baseline has to be the world the story
-        // starts in, not one another story has half put back.
-        let lock = if tickets.contains(&"home") || tickets.contains(&"env") {
-            Some(lock())
-        } else {
-            None
-        };
-        let baseline_env = std::env::vars_os().collect();
-        // The room is made here, not on first use: a program the story starts
-        // is started in it, and a program cannot start in a directory that
-        // does not exist.
+        // The room is made before the hold is taken: a program the story
+        // starts is started in it, and a program cannot start in a directory
+        // that does not exist. Nothing here touches the machine, so a failure
+        // cannot leave the hold taken by a story that never began.
         std::fs::create_dir_all(&root).unwrap_or_else(|e| {
             panic!("cannot make the room {}: {e}", root.display());
         });
+        // The hold comes next: the baseline has to be the world the story
+        // starts in, not one another story has half put back. A story begun
+        // inside a story finds the hold already taken by its own thread and
+        // shares it, so a test of the framework can nest one.
+        let holds = tickets.contains(&"home") || tickets.contains(&"env");
+        let lock = if holds && !INSIDE.get() {
+            let lock = lock();
+            INSIDE.set(true);
+            Some(lock)
+        } else {
+            None
+        };
+        let held = INSIDE.get();
+        let baseline_env = std::env::vars_os().collect();
         let baseline_cwd = std::env::current_dir().unwrap_or_default();
         let baseline_entries = entries(&baseline_cwd);
         let mut story = Story {
@@ -195,6 +226,7 @@ impl Story {
             baseline_cwd,
             baseline_entries,
             lock,
+            held,
             finished: false,
         };
         if story.tickets.contains(&"home") {
@@ -345,9 +377,23 @@ impl Story {
     /// removed without being put back, the working directory changed or
     /// added to, a declared effect never used). The message names each one and
     /// the directory that was kept.
+    #[doc(hidden)]
     pub fn finish(mut self, body: Result<(), Payload>) {
-        let findings = self.audit();
+        let mut findings = self.audit();
+        // The audit reads the machine before it is put back, so only this
+        // comparison can see a value that did not go back: `restore` sets what
+        // the story found, and reading afterwards is what makes the putting
+        // back a promise rather than an attempt.
+        let wrote = if self.held { self.ours.clone() } else { Vec::new() };
         self.restore();
+        for (key, original, _) in &wrote {
+            if std::env::var_os(key) != *original {
+                findings.push(format!(
+                    "{} did not go back to what it was",
+                    show(key.as_os_str())
+                ));
+            }
+        }
         self.finished = true;
         let kept = !findings.is_empty() || body.is_err();
         if !kept {
@@ -421,10 +467,10 @@ impl Story {
     fn audit(&self) -> Vec<String> {
         let mut findings = Vec::new();
         let ours: BTreeSet<&OsString> = self.ours.iter().map(|(key, _, _)| key).collect();
-        // The environment is only this story's to read while it holds the
-        // hold. A story without it cannot have written a variable through the
-        // framework, and another story writing one is not its doing.
-        let now: BTreeMap<OsString, OsString> = if self.lock.is_some() {
+        // The environment is only this story's to read while its thread holds
+        // the hold. A story without it cannot have written a variable through
+        // the framework, and another story writing one is not its doing.
+        let now: BTreeMap<OsString, OsString> = if self.held {
             std::env::vars_os().collect()
         } else {
             self.baseline_env.clone()
@@ -494,11 +540,13 @@ impl Story {
         findings
     }
 
-    /// Puts back every variable the story wrote and lets the next one run.
+    /// Puts back every variable the story wrote, the directory it moved to,
+    /// and lets the next story run.
     fn restore(&mut self) {
         for (key, original, _) in &self.ours {
-            // SAFETY: the story still holds `ENVIRONMENT` here, or held it
-            // while it wrote, and `restore` runs inside the same story.
+            // SAFETY: the story's thread still holds `ENVIRONMENT` here, or
+            // held it while it wrote, and `restore` runs inside the same
+            // story.
             unsafe {
                 match original {
                     Some(value) => std::env::set_var(key, value),
@@ -507,6 +555,12 @@ impl Story {
             }
         }
         self.ours.clear();
+        if std::env::current_dir().ok().as_deref() != Some(self.baseline_cwd.as_path()) {
+            let _ = std::env::set_current_dir(&self.baseline_cwd);
+        }
+        if self.lock.is_some() {
+            INSIDE.set(false);
+        }
         self.lock.take();
     }
 

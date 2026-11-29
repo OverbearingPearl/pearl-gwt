@@ -67,3 +67,9 @@ the same version and are published in that order.
 
 `gwt!` expands to `::pearl_gwt::...` paths, so a crate that renames the
 dependency breaks its own stories; the name is part of the surface.
+
+A story that declared `home` or `env` holds the environment for as long as it
+runs, and the values it wrote are read once more after they are put back, so a
+putting back that did not take fails that story rather than the next. A story
+begun inside another shares its hold instead of deadlocking on it, which is
+how this crate's own stories nest a story inside a story.
