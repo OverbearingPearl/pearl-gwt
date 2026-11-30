@@ -12,3 +12,10 @@ Its 24 compile-time refusals are the documentation of the grammar: a story
 that opens with `when`, a `then` that is not the last clause, an effect that
 is not one of `home`, `env` and `process`, a clause whose words would make a
 name the harness cannot file.
+
+## Versions
+
+`0.1.0` is the first release. A `0.1.x` release adds; it does not change what
+is already here. A refusal this crate does not make yet is an addition, and
+the refusals it does make are the grammar's document: changing what one says
+is what makes a version the next one.

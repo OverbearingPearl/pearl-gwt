@@ -88,3 +88,16 @@ expands to. `gwt!` writes paths rooted at `::pearl_gwt`, so the dependency
 cannot be renamed.
 
 Rust 1.85 or newer.
+
+## Versions
+
+`0.1.0` is the first release, and the shape is meant to hold. A `0.1.x`
+release adds; it does not change what is already here.
+
+The grammar is the API. A new clause kind or a new effect is an addition; the
+words `given`, `when`, `then` and `effects` are the surface and keep their
+meaning. A clause's words make the test's name, so rewording one renames a
+story rather than breaking a build.
+
+`0.2.0` is where the behaviour still owed lands: an `async` story that panics
+is not audited today, and it will be. That is behaviour, not a signature.

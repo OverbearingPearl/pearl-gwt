@@ -11,8 +11,10 @@ a `Story` to work inside.
 use pearl_gwt::gwt;
 
 gwt! {
+    effects(home);
+
     given "a story with a room of its own"
-    when "the editor writes a line into the room" {
+    when "it writes a line into the room" {
         std::fs::write(story.file("notes.txt"), "a line\n").unwrap();
     }
     then "the line is there, and HOME points at the room" {
@@ -26,7 +28,7 @@ gwt! {
 That expands to a `#[test]` named
 
 ```
-given_a_story_with_a_room_of_its_own_when_the_editor_writes_a_line_into_the_room_then_the_line_is_there_and_home_points_at_the_room
+given_a_story_with_a_room_of_its_own_when_it_writes_a_line_into_the_room_then_the_line_is_there_and_home_points_at_the_room
 ```
 
 so a failure in a CI log says what the story was.
@@ -58,6 +60,16 @@ the one thing the audit cannot see.
 make lint     # the check suite in ci/
 make test     # the stories in crates/*/tests/
 ```
+
+## Versions
+
+`0.1.0` is the first release of both crates, and they carry the same number.
+A `0.1.x` release adds; it does not change what is already here. The grammar of
+`gwt!` is the surface, so a new clause or a new effect is an addition, while
+the words `given`, `when`, `then` and `effects` keep their meaning.
+
+A change that cannot be an addition is `0.2.0`. What 0.1 still owes is
+behaviour rather than signature: an `async` story that panics is not audited.
 
 ## Publishing
 
