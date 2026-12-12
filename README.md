@@ -85,3 +85,13 @@ runs, and the values it wrote are read once more after they are put back, so a
 putting back that did not take fails that story rather than the next. A story
 begun inside another shares its hold instead of deadlocking on it, which is
 how this crate's own stories nest a story inside a story.
+
+## In the family
+
+- **Built on:** `pearl-gwt-macros`, published from the same repository just
+  before this crate; it is the `gwt!` proc-macro.
+- **Used by:** the stories in [pearl-agent](https://crates.io/crates/pearl-agent)
+  and [pearl-keys-playground](https://crates.io/crates/pearl-keys-playground),
+  and any crate that names its tests in Given-When-Then.
+
+See [the family map](https://github.com/OverbearingPearl/pearl-agent#the-family) for the whole set.

@@ -101,3 +101,13 @@ story rather than breaking a build.
 
 `0.2.0` is where the behaviour still owed lands: an `async` story that panics
 is not audited today, and it will be. That is behaviour, not a signature.
+
+## In the family
+
+- **Built on:** `pearl-gwt-macros`, published from the same repository just
+  before this crate; it is the `gwt!` proc-macro.
+- **Used by:** the stories in [pearl-agent](https://crates.io/crates/pearl-agent)
+  and [pearl-keys-playground](https://crates.io/crates/pearl-keys-playground),
+  and any crate that names its tests in Given-When-Then.
+
+See [the family map](https://github.com/OverbearingPearl/pearl-agent#the-family) for the whole set.
