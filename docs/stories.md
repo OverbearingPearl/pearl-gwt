@@ -1,0 +1,58 @@
+# Stories
+
+A test written as the three sentences a person would say: the state it starts
+in, the one action it takes, and what is then seen. The `gwt!` macro turns those
+sentences into a test whose name *is* the sentences.
+
+```rust
+use pearl_gwt::gwt;
+
+gwt! {
+    effects(home);
+
+    given "a story with a room of its own"
+    when "it writes a line into the room" {
+        std::fs::write(story.file("notes.txt"), "a line\n").unwrap();
+    }
+    then "the line is there, and HOME points at the room" {
+        let text = std::fs::read_to_string(story.file("notes.txt")).unwrap();
+        assert_eq!(text, "a line\n");
+        assert_eq!(std::env::var_os("HOME").unwrap(), story.home().unwrap());
+    }
+}
+```
+
+That expands to a `#[test]` named
+
+```
+given_a_story_with_a_room_of_its_own_when_it_writes_a_line_into_the_room_then_the_line_is_there_and_home_points_at_the_room
+```
+
+so a failure in a CI log says what the story was.
+
+## The room, and the machine
+
+A story that needs the machine has to say so:
+
+```
+effects(home);            // HOME, USERPROFILE and the XDG directories
+effects(env);             // a variable of its own
+effects(process);         // a child process
+```
+
+Everything reached through `story` lives in a directory of that story's own,
+under `target/tmp`, and `HOME` points inside it by default. When the story ends
+the environment is put back, the working directory is compared with what it was,
+and a story that left anything behind fails with the list of what it changed and
+the path of the room it kept. A story that used the machine without declaring
+the effect fails before it runs.
+
+`cargo test` runs stories in parallel threads, so the room is where effects are
+allowed; a raw `std::env::set_var` in a story that declared nothing is the one
+thing the audit cannot see.
+
+A story that declared `home` or `env` holds the environment for as long as it
+runs, and reads the values once more after putting them back, so a putting back
+that did not take fails that story rather than the next. A story begun inside
+another shares its hold instead of deadlocking, which is how this crate's own
+stories nest a story inside a story.
