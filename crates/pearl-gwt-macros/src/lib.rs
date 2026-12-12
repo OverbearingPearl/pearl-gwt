@@ -27,9 +27,7 @@
 //! story names its runtime, and how `#[cfg(unix)]` keeps a story off a platform
 //! it cannot run on.
 
-use proc_macro2::{
-    Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree,
-};
+use proc_macro2::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
 use quote::{quote, quote_spanned};
 
 /// `gwt!` expands to one test whose name is read from its clauses.

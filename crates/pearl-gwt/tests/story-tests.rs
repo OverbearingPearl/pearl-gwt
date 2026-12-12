@@ -89,8 +89,7 @@ gwt! {
 
 /// The name of the story the audit story runs, so that the file it leaves
 /// is blamed on it and on nobody else.
-const PROBE: &str =
-    "given_a_story_that_writes_a_file_into_its_working_directory_when_it_is_run_then_it_fails_and_names_the_file";
+const PROBE: &str = "given_a_story_that_writes_a_file_into_its_working_directory_when_it_is_run_then_it_fails_and_names_the_file";
 
 gwt! {
     #[test]

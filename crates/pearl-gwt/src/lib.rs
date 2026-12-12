@@ -384,7 +384,11 @@ impl Story {
         // comparison can see a value that did not go back: `restore` sets what
         // the story found, and reading afterwards is what makes the putting
         // back a promise rather than an attempt.
-        let wrote = if self.held { self.ours.clone() } else { Vec::new() };
+        let wrote = if self.held {
+            self.ours.clone()
+        } else {
+            Vec::new()
+        };
         self.restore();
         for (key, original, _) in &wrote {
             if std::env::var_os(key) != *original {
@@ -518,10 +522,7 @@ impl Story {
         let now_entries = entries(&self.baseline_cwd);
         for entry in &now_entries {
             if !self.baseline_entries.contains(entry) {
-                findings.push(format!(
-                    "{} appeared in the working directory",
-                    show(entry)
-                ));
+                findings.push(format!("{} appeared in the working directory", show(entry)));
             }
         }
         for entry in &self.baseline_entries {
