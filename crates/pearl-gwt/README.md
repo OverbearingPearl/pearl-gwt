@@ -87,7 +87,7 @@ The macro lives in `pearl-gwt-macros`; this crate is the runtime a story
 expands to. `gwt!` writes paths rooted at `::pearl_gwt`, so the dependency
 cannot be renamed.
 
-Rust 1.85 or newer.
+Rust 1.101 or newer.
 
 ## Versions
 

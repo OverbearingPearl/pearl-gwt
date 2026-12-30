@@ -19,6 +19,5 @@ proc-macro2 = "1"
 quote = "1"
 
 [dev-dependencies]
-# 1.0.125 needs rustc 1.88, and this crate promises 1.85 (ADR 53's floor).
-# The pin is what keeps the promise true; the msrv job is what proves it.
-trybuild = "=1.0.115"
+# The workspace now promises Rust 1.101, so the old 1.85 pin is gone.
+trybuild = "1"
